@@ -1,0 +1,58 @@
+# MeshPose ML Configuration
+
+data:
+  formats: ["blend", "gltf", "glb", "fbx"]
+  data_dir: "./data"
+  cache_dir: "./cache"
+  max_vertices: 10000
+  max_bones: 128
+  train_split: 0.85
+  val_split: 0.10
+  test_split: 0.05
+
+model:
+  # Mesh/armature encoder
+  mesh_encoder:
+    node_feat_dim: 64
+    edge_feat_dim: 32
+    hidden_dim: 256
+    num_gnn_layers: 4
+    pooling: "attention"  # mean, attention
+
+  # Skeleton encoder
+  skeleton_encoder:
+    bone_feat_dim: 32
+    hidden_dim: 256
+    num_layers: 3
+
+  # Text encoder
+  text_encoder:
+    model_name: "openai/clip-vit-base-patch32"
+    embed_dim: 512
+    freeze: true  # freeze pretrained weights initially
+
+  # Pose predictor head
+  pose_predictor:
+    hidden_dim: 512
+    num_layers: 3
+    rotation_repr: "rotation_6d"  # rotation_6d, quaternion, axis_angle
+    dropout: 0.1
+
+training:
+  batch_size: 16
+  learning_rate: 1.0e-4
+  weight_decay: 1.0e-5
+  epochs: 200
+  warmup_epochs: 5
+  scheduler: "cosine"
+  gradient_clip: 1.0
+  loss:
+    rotation_weight: 1.0
+    position_weight: 0.5
+    smoothness_weight: 0.1  # penalize jittery adjacent bones
+    mesh_deformation_weight: 0.3
+
+inference:
+  device: "cuda"
+  output_format: "glb"
+  interpolation_steps: 30  # for animation
